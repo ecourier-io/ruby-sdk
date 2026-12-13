@@ -1,0 +1,28 @@
+name: Check
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.3', '3.4', '4.0']
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - run: bundle exec rake
+      - name: Check oversized header rejection with a size-limited net-http
+        if: matrix.ruby == '3.3'
+        run: |
+          gem install net-http --version 0.11.0 --no-document
+          ruby -Ilib -e "gem 'net-http', '0.11.0'; load 'test/transport_test.rb'" -- --name test_oversized_header

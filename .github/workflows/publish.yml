@@ -1,0 +1,38 @@
+name: Publish gem
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - name: Set the gem version from the release tag
+        run: |
+          ruby <<'RUBY'
+          tag = ENV.fetch('GITHUB_REF_NAME')
+          abort 'Expected a version tag' unless /\Av\d+\.\d+\.\d+(?:[.-][0-9A-Za-z.-]+)?\z/.match?(tag)
+          version = Gem::Version.new(tag.delete_prefix('v')).to_s
+          path = 'lib/ecourier/version.rb'
+          source = File.read(path)
+          abort 'Missing development version' unless source.sub!("VERSION = '0.0.0'", "VERSION = '#{version}'")
+          File.write(path, source)
+          RUBY
+      - run: gem build ecourier.gemspec
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+      - run: gem push ecourier-*.gem

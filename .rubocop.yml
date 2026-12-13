@@ -1,0 +1,30 @@
+AllCops:
+  SuggestExtensions: false
+  TargetRubyVersion: 3.3
+  NewCops: enable
+  Exclude:
+    - 'vendor/**/*'
+Style/DocumentationMethod:
+  Enabled: true
+Metrics/CyclomaticComplexity:
+  Max: 10
+Layout/LineLength:
+  Max: 120
+Metrics/ParameterLists:
+  Max: 6
+  CountKeywordArgs: false
+Metrics/MethodLength:
+  Max: 25
+  CountAsOne: [array, hash, heredoc]
+Metrics/AbcSize:
+  Max: 35
+Metrics/ClassLength:
+  Max: 160
+  CountAsOne: [array, hash, heredoc]
+Metrics/ModuleLength:
+  Max: 180
+  CountAsOne: [array, hash, heredoc]
+Metrics/BlockLength:
+  CountAsOne: [array, hash, heredoc]
+Naming/RescuedExceptionsVariableName:
+  PreferredName: error
