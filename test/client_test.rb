@@ -106,6 +106,13 @@ class ClientTest < LocalTest
     refute_includes error.message, KEY
   end
 
+  def test_invalid_idempotency_key
+    error = refused('header') do
+      @client.documents.send_xml('xml', 'Peppol', 'GLN', '1', 'GLN', '2', idempotency_key: "#{KEY}\n")
+    end
+    refute_includes error.message, KEY
+  end
+
   def test_illegal_header_name
     refused('header') { @client.request('GET', '/', headers: { 'invalid name' => 'example' }) }
   end

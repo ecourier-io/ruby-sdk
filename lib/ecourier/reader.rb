@@ -35,7 +35,7 @@ module Ecourier
         created_at: Time, transmitted_at: Time, ubl: DocumentUblData, validation: DocumentValidationData,
         attempts: [DocumentAttemptData]
       },
-      DocumentListItemData => { created_at: Time, company: DocumentCompanyData },
+      DocumentListItemData => { created_at: Time, company: DocumentCompanyData, ubl: DocumentListUblData },
       DocumentAttemptData => { created_at: Time },
       DocumentValidationData => { errors: [DocumentValidationIssueData], warnings: [DocumentValidationIssueData] }
     }.freeze
@@ -50,6 +50,7 @@ module Ecourier
       DocumentData => %i[latest_e2e_message_uuid latest_e2e_transmission_id company transmitted_at],
       DocumentListItemData => %i[company],
       DocumentAttemptData => %i[error_message e2e_transmission_id],
+      DocumentListUblData => DocumentListUblData.members,
       DocumentUblData => DocumentUblData.members,
       DocumentValidationIssueData => %i[code location]
     }.freeze

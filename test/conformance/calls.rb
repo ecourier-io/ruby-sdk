@@ -97,6 +97,8 @@ module Calls
 
   def build_models(operation, args)
     case operation
+    when 'documents.index'
+      %i[created_from created_to].each { |key| args[key] = Time.iso8601(args[key]) if args.key?(key) }
     when 'participants.create'
       args[:participant] = Ecourier::CreateParticipantData.new(**args[:participant].transform_keys(&:to_sym))
     when 'participants.update'

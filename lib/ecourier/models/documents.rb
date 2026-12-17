@@ -44,6 +44,13 @@ module Ecourier
     :ubl, :validation, :attempts
   )
 
+  # Identifiers extracted from a listed document.
+  # @!attribute [r] id
+  #   @return [String, nil] business document number.
+  # @!attribute [r] uuid
+  #   @return [String, nil] business document UUID.
+  DocumentListUblData = Data.define(:id, :uuid)
+
   # Summary in the team's document history.
   # @!attribute [r] id
   #   @return [String] document ID for further requests.
@@ -59,9 +66,11 @@ module Ecourier
   #   @return [Time] creation instant.
   # @!attribute [r] company
   #   @return [DocumentCompanyData, nil] linked company.
+  # @!attribute [r] ubl
+  #   @return [DocumentListUblData] extracted document identifiers.
   # @!attribute [r] web_url
   #   @return [String] link to the portal document.
-  DocumentListItemData = Data.define(:id, :status, :channel, :direction, :type, :created_at, :company, :web_url)
+  DocumentListItemData = Data.define(:id, :status, :channel, :direction, :type, :created_at, :company, :ubl, :web_url)
 
   # One endpoint of the network transmission.
   # @!attribute [r] full_identifier

@@ -47,6 +47,16 @@ module Ecourier
   module DocumentType
     # Response to an application message.
     APPLICATION_RESPONSE = 'ApplicationResponse'
+    # Catalogue.
+    CATALOGUE = 'Catalogue'
+    # Catalogue deletion.
+    CATALOGUE_DELETION = 'CatalogueDeletion'
+    # Catalogue item specification update.
+    CATALOGUE_ITEM_SPECIFICATION_UPDATE = 'CatalogueItemSpecificationUpdate'
+    # Catalogue pricing update.
+    CATALOGUE_PRICING_UPDATE = 'CataloguePricingUpdate'
+    # Catalogue request.
+    CATALOGUE_REQUEST = 'CatalogueRequest'
     # Credit against an invoice.
     CREDIT_NOTE = 'CreditNote'
     # Request for payment.
@@ -63,6 +73,10 @@ module Ecourier
     ORDER_RESPONSE_SIMPLE = 'OrderResponseSimple'
     # Payment reminder.
     REMINDER = 'Reminder'
+    # Statement.
+    STATEMENT = 'Statement'
+    # Utility statement.
+    UTILITY_STATEMENT = 'UtilityStatement'
     # Unrecognised document type.
     OTHER = 'Other'
   end
