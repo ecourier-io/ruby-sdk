@@ -130,6 +130,8 @@ module Ecourier
     end
 
     def submission_headers(key, ttl)
+      raise ArgumentError, 'Invalid header Idempotency-Key' if key.is_a?(String) && key.b.match?(/\A[ \t]|[ \t]\z/)
+
       { 'Idempotency-Key' => key, 'Idempotency-Key-TTL' => ttl&.to_s }.compact
     end
 
