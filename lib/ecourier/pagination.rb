@@ -25,7 +25,10 @@ module Ecourier
       @transport = transport
       @path = path
       @type = type
-      @query = filters.compact.transform_keys { |key| "filter[#{key}]#{'[]' unless key == :signed}" }
+      @query = filters.compact.transform_keys do |key|
+        suffix = '[]' unless %i[signed created_from created_to].include?(key)
+        "filter[#{key}]#{suffix}"
+      end
       @query['per_page'] = per_page
     end
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'time'
+
 module Ecourier
   # Send, receive and inspect business documents.
   class DocumentsResource
@@ -14,10 +16,17 @@ module Ecourier
     # @param company_id [String, Array<String>] exact company IDs
     # @param direction [String, Array<String>] sent or received
     # @param per_page [Integer] 1 to 100 records per page
+    # @param type [String, Array<String>] document types
+    # @param ubl_id [String, Array<String>] exact business document numbers
+    # @param ubl_uuid [String, Array<String>] exact business document UUIDs
+    # @param created_from [Time] inclusive lower bound
+    # @param created_to [Time] exclusive upper bound
     # @return [Paginator] lazy sequence of DocumentListItemData
-    def list(status: nil, channel: nil, company_id: nil, direction: nil, per_page: 25)
-      Paginator.new(@transport, '/documents', DocumentListItemData, per_page, status:, channel:, company_id:,
-                                                                              direction:)
+    def list(status: nil, channel: nil, company_id: nil, direction: nil, per_page: 25,
+             type: nil, ubl_id: nil, ubl_uuid: nil, created_from: nil, created_to: nil)
+      Paginator.new(@transport, '/documents', DocumentListItemData, per_page,
+                    status:, channel:, company_id:, direction:, type:, ubl_id:, ubl_uuid:,
+                    created_from: timestamp(created_from), created_to: timestamp(created_to))
     end
 
     # Inspect delivery attempts and validation results.
@@ -37,12 +46,15 @@ module Ecourier
     # Submit an invoice or credit note for conversion to the network's XML.
     # @param channel [String] destination network
     # @param document [InvoiceDocumentData] simplified invoice or credit note
+    # @param idempotency_key [String] key for repeating the same submission
+    # @param idempotency_key_ttl [Integer] lifetime of the key in seconds
     # @return [SendDocumentData] submission receipt
-    def send_json(channel, document)
+    def send_json(channel, document, idempotency_key: nil, idempotency_key_ttl: nil)
       raise ArgumentError, 'Missing channel' if channel.nil?
       raise ArgumentError, 'Missing document' if document.nil?
 
       payload = Payload.json({ 'channel' => channel, 'document' => document }, nil)
+      payload.fetch(:headers).merge!(submission_headers(idempotency_key, idempotency_key_ttl))
       Reader.new(@transport.call('POST', '/documents/json', **payload)).read(SendDocumentData)
     end
 
@@ -53,11 +65,15 @@ module Ecourier
     # @param sender_id [String] sender address within the scheme
     # @param recipient_scheme [String] recipient identifier scheme
     # @param recipient_id [String] recipient address within the scheme
+    # @param idempotency_key [String] key for repeating the same submission
+    # @param idempotency_key_ttl [Integer] lifetime of the key in seconds
     # @return [SendDocumentData] submission receipt
-    def send_xml(xml, channel, sender_scheme, sender_id, recipient_scheme, recipient_id)
+    def send_xml(xml, channel, sender_scheme, sender_id, recipient_scheme, recipient_id,
+                 idempotency_key: nil, idempotency_key_ttl: nil)
       raise ArgumentError, 'Invalid xml' unless xml.is_a?(String)
 
       headers = {
+        **submission_headers(idempotency_key, idempotency_key_ttl),
         'Content-Type' => 'application/xml', 'Ecourier-Channel' => channel,
         'Ecourier-Sender-Scheme' => sender_scheme, 'Ecourier-Sender-Id' => sender_id,
         'Ecourier-Recipient-Scheme' => recipient_scheme, 'Ecourier-Recipient-Id' => recipient_id
@@ -106,6 +122,18 @@ module Ecourier
     end
 
     private
+
+    def timestamp(time)
+      return unless time
+
+      time.getutc.iso8601(9).sub(/\.?0+Z\z/, 'Z')
+    end
+
+    def submission_headers(key, ttl)
+      raise ArgumentError, 'Invalid header Idempotency-Key' if key.is_a?(String) && key.b.match?(/\A[ \t]|[ \t]\z/)
+
+      { 'Idempotency-Key' => key, 'Idempotency-Key-TTL' => ttl&.to_s }.compact
+    end
 
     def path(document)
       "/documents/#{Parameters.segment(document, :document)}"

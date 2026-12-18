@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 require_relative 'support/local_test'
+require_relative 'support/invoice'
 
 # Configuration and identity seen by an application or HTTP server.
 class ClientTest < LocalTest
+  include Invoice
+
   def test_user_agent
     reply
     @client.companies.delete('company')
@@ -103,6 +106,28 @@ class ClientTest < LocalTest
 
   def test_secret_header_argument
     error = refused('header') { @client.request('GET', '/', headers: { 'X-Name' => "#{KEY}\0" }) }
+    refute_includes error.message, KEY
+  end
+
+  def test_idempotency_key_whitespace
+    reply(bytes: '{"id":"sent"}')
+    quoted = '" job,7 "'
+    send_json = ->(key) { @client.documents.send_json('Peppol', invoice, idempotency_key: key) }
+    send_xml = ->(key) { @client.documents.send_xml('xml', 'Peppol', 'GLN', '1', 'GLN', '2', idempotency_key: key) }
+    [send_json, send_xml].each do |submit|
+      [' job', 'job ', "\tjob", "job\t"].each do |key|
+        assert_raises(ArgumentError) { submit.call(key) }
+      end
+      submit.call(quoted)
+    end
+    keys = @server.requests.map { |request| request.headers['idempotency-key'] }
+    assert_equal [quoted, quoted], keys
+  end
+
+  def test_invalid_idempotency_key
+    error = refused('header') do
+      @client.documents.send_xml('xml', 'Peppol', 'GLN', '1', 'GLN', '2', idempotency_key: "#{KEY}\n")
+    end
     refute_includes error.message, KEY
   end
 

@@ -72,6 +72,20 @@ companies.delete(company_id)
 
 ## Documents
 
+Filter the list by `type`, `ubl_id` or `ubl_uuid`. Each accepts multiple values.
+Spaces, commas and leading zeroes are part of an identifier. Each list item exposes
+`ubl.id` and `ubl.uuid` when available. The creation window includes `created_from`
+and excludes `created_to`. Use `Time` values for both bounds.
+The SDK converts the bounds to UTC. The API accepts up to six fractional digits.
+
+For JSON and XML sends, set `idempotency_key` to identify one submission.
+If the outcome is uncertain, repeat the same request with the same key in the same team
+and mode before expiry to get the original document ID. A different request with that
+key returns HTTP 422 (`Api.IdempotencyConflict`). Quote keys containing commas.
+The SDK rejects leading or trailing spaces and tabs. Spaces inside quotes are preserved.
+The default lifetime is 24 hours. Set `idempotency_key_ttl` in seconds (86400 to 2592000).
+The SDK does not retry automatically. A send without a key or after expiry can create a duplicate.
+
 ### Send an invoice as JSON
 
 Use `Date` for calendar dates. Supply amounts, rates and quantities as decimal strings, including trailing zeros. For a BigDecimal use `amount.to_s('F')`. eCourier converts the invoice to the XML format for the channel.
